@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>GOL A GOL — Duelo Online</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#081018">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#081018;
+    --night-2:#0c1a28;
+    --pitch:#0e3d24;
+    --pitch-2:#166b3c;
+    --line: rgba(244,247,250,.55);
+    --floodlight:#f4f7fa;
+    --gold:#ffc53d;
+    --gold-2:#ffab00;
+    --blue:#2f6fed;
+    --blue-2:#5b9bff;
+    --red:#e5484d;
+    --red-2:#ff7a7f;
+    --glass: rgba(244,247,250,.06);
+    --glass-brd: rgba(244,247,250,.14);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{
+    margin:0; padding:0; width:100%; height:100%; overflow:hidden;
+    background:radial-gradient(ellipse at 50% -10%, #10233a 0%, var(--night) 55%, #04070b 100%);
+    font-family:'Inter',system-ui,sans-serif;
+    color:var(--floodlight);
+    touch-action:none;
+    -webkit-user-select:none; user-select:none;
+  }
+  .display{font-family:'Bebas Neue',sans-serif; letter-spacing:.04em;}
+  #app{position:fixed; inset:0; width:100%; height:100%;}
+  .screen{
+    position:absolute; inset:0; display:none; flex-direction:column;
+    align-items:center; justify-content:center; padding:24px;
+    animation:fadeIn .35s ease;
+  }
+  .screen.active{display:flex;}
+  @keyframes fadeIn{from{opacity:0; transform:scale(.98)} to{opacity:1; transform:scale(1)}}
+
+  /* ---------- floodlight glow behind everything on menu screens ---------- */
+  .glow-orb{
+    position:absolute; width:70vmax; height:70vmax; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,197,61,.10) 0%, rgba(47,111,237,.08) 40%, transparent 70%);
+    top:-20vmax; left:50%; transform:translateX(-50%);
+    pointer-events:none; filter:blur(10px);
+  }
+
+  /* ---------- brand ---------- */
+  .brand{position:relative; text-align:center; margin-bottom:6px; z-index:1;}
+  .brand .eyebrow{
+    font-size:11px; letter-spacing:.35em; text-transform:uppercase;
+    color:var(--gold); font-weight:700; opacity:.85;
+  }
+  .brand h1{
+    font-family:'Bebas Neue',sans-serif; font-size:clamp(42px,13vw,72px);
+    margin:2px 0 0; line-height:.95;
+    background:linear-gradient(180deg,#ffffff 0%, #d9e4f0 55%, #9fb4cc 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 6px 30px rgba(47,111,237,.35);
+  }
+  .brand h1 span{
+    background:linear-gradient(180deg,var(--gold) 0%, var(--gold-2) 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .brand .sub{font-size:13px; color:#93a4b8; margin-top:4px;}
+
+  /* ---------- card / buttons ---------- */
+  .card{
+    position:relative; z-index:1; width:100%; max-width:380px;
+    background:var(--glass); border:1px solid var(--glass-brd);
+    border-radius:20px; padding:22px; margin-top:22px;
+    backdrop-filter:blur(14px);
+    box-shadow:0 20px 60px rgba(0,0,0,.35);
+  }
+  .btn{
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    width:100%; padding:16px 18px; border:none; border-radius:14px;
+    font-family:'Inter',sans-serif; font-weight:800; font-size:16px;
+    letter-spacing:.02em; cursor:pointer; color:#0a1120;
+    background:linear-gradient(180deg, var(--gold) 0%, var(--gold-2) 100%);
+    box-shadow:0 10px 24px rgba(255,171,0,.28), inset 0 1px 0 rgba(255,255,255,.4);
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .btn:active{transform:scale(.96); box-shadow:0 4px 12px rgba(255,171,0,.25);}
+  .btn.secondary{
+    color:var(--floodlight);
+    background:var(--glass); border:1px solid var(--glass-brd);
+    box-shadow:none;
+  }
+  .btn.ghost{
+    color:#93a4b8; background:transparent; border:1px solid rgba(244,247,250,.12);
+    box-shadow:none; font-weight:700;
+  }
+  .btn.danger{
+    background:linear-gradient(180deg, var(--red-2) 0%, var(--red) 100%);
+    color:#fff; box-shadow:0 10px 24px rgba(229,72,77,.3), inset 0 1px 0 rgba(255,255,255,.3);
+  }
+  .btn:disabled{opacity:.5; pointer-events:none;}
+  .row{display:flex; gap:10px;}
+  .row .btn{flex:1;}
+  .stack{display:flex; flex-direction:column; gap:12px;}
+
+  .field-label{font-size:11px; text-transform:uppercase; letter-spacing:.18em; color:#6f829a; font-weight:700; margin:4px 2px;}
+
+  .duration-pick{display:flex; gap:10px;}
+  .duration-opt{
+    flex:1; padding:14px 8px; border-radius:14px; text-align:center;
+    border:1.5px solid var(--glass-brd); background:var(--glass); cursor:pointer;
+    transition:all .15s ease;
+  }
+  .duration-opt .num{font-family:'Bebas Neue'; font-size:30px; line-height:1;}
+  .duration-opt .lbl{font-size:10px; text-transform:uppercase; letter-spacing:.14em; color:#8194aa;}
+  .duration-opt.selected{
+    border-color:var(--gold); background:rgba(255,197,61,.12);
+    box-shadow:0 0 0 3px rgba(255,197,61,.15);
+  }
+
+  input.code-input{
+    width:100%; padding:16px; border-radius:14px; text-align:center;
+    font-family:'Bebas Neue',sans-serif; font-size:28px; letter-spacing:.3em;
+    background:rgba(4,8,14,.55); border:1.5px solid var(--glass-brd); color:var(--floodlight);
+    text-transform:uppercase;
+  }
+  input.code-input:focus{outline:none; border-color:var(--gold);}
+  input.code-input::placeholder{color:#3d4c60; letter-spacing:.2em;}
+
+  .code-box{
+    display:flex; align-items:center; justify-content:center; gap:14px;
+    background:rgba(4,8,14,.55); border:1.5px dashed rgba(255,197,61,.4);
+    border-radius:16px; padding:18px; margin:14px 0;
+  }
+  .code-box .code{
+    font-family:'Bebas Neue'; font-size:38px; letter-spacing:.28em; color:var(--gold);
+    text-shadow:0 0 18px rgba(255,197,61,.45);
+  }
+  .icon-btn{
+    width:42px; height:42px; border-radius:10px; border:1px solid var(--glass-brd);
+    background:var(--glass); color:var(--floodlight); display:flex; align-items:center;
+    justify-content:center; cursor:pointer; flex-shrink:0;
+  }
+  .icon-btn:active{transform:scale(.9);}
+  .hint-text{font-size:12.5px; color:#8194aa; text-align:center; line-height:1.5; margin-top:2px;}
+  .toast{
+    position:absolute; bottom:36px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:#0f2136; border:1px solid var(--glass-brd); padding:10px 18px; border-radius:12px;
+    font-size:13px; font-weight:600; opacity:0; transition:all .25s ease; pointer-events:none; z-index:50;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .spinner{
+    width:34px; height:34px; border-radius:50%;
+    border:3px solid rgba(255,197,61,.2); border-top-color:var(--gold);
+    animation:spin 0.9s linear infinite; margin:6px auto 0;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .back-link{
+    position:absolute; top:calc(18px + env(safe-area-inset-top)); left:18px; z-index:2;
+    display:flex; align-items:center; gap:6px; color:#8194aa; font-size:13px; font-weight:700;
+    cursor:pointer; padding:8px 12px; border-radius:10px;
+  }
+  .back-link:active{background:var(--glass);}
+
+  /* ---------- GAME SCREEN ---------- */
+  #screen-game{padding:0;}
+  #canvas{position:absolute; inset:0; width:100%; height:100%; display:block; background:#04150c;}
+
+  #hud{
+    position:absolute; top:0; left:0; right:0; z-index:5;
+    display:flex; align-items:flex-start; justify-content:space-between;
+    padding:calc(10px + env(safe-area-inset-top)) 12px 0;
+    pointer-events:none;
+  }
+  .hud-side{display:flex; align-items:center; gap:8px; pointer-events:auto;}
+  .hud-btn{
+    width:38px; height:38px; border-radius:10px; border:1px solid rgba(244,247,250,.16);
+    background:rgba(6,12,20,.55); backdrop-filter:blur(8px); color:var(--floodlight);
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  .hud-btn:active{transform:scale(.9);}
+
+  .scoreboard{
+    pointer-events:auto;
+    display:flex; align-items:center; gap:0; background:rgba(6,12,20,.6);
+    border:1px solid rgba(244,247,250,.14); border-radius:14px; overflow:hidden;
+    backdrop-filter:blur(8px); box-shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  .sb-team{display:flex; flex-direction:column; align-items:center; padding:6px 14px; min-width:50px;}
+  .sb-team .tag{font-size:9px; letter-spacing:.14em; text-transform:uppercase; font-weight:800; opacity:.75;}
+  .sb-team.me .tag{color:var(--blue-2);}
+  .sb-team.opp .tag{color:var(--red-2);}
+  .sb-score{font-family:'Bebas Neue'; font-size:26px; line-height:1;}
+  .sb-clock{
+    font-family:'Bebas Neue'; font-size:22px; padding:6px 14px; letter-spacing:.06em;
+    background:rgba(0,0,0,.35); color:var(--gold); border-left:1px solid rgba(244,247,250,.14);
+    border-right:1px solid rgba(244,247,250,.14);
+  }
+  .sb-clock.warn{color:var(--red-2); animation:pulse 1s infinite;}
+  @keyframes pulse{0%,100%{opacity:1} 50%{opacity:.4}}
+
+  #rotate-hint{
+    position:absolute; inset:0; z-index:40; background:rgba(4,8,14,.95);
+    display:none; flex-direction:column; align-items:center; justify-content:center; gap:14px;
+    text-align:center; padding:30px;
+  }
+  #rotate-hint.show{display:flex;}
+  .rotate-icon{font-size:44px; animation:rotatePhone 1.6s ease-in-out infinite;}
+  @keyframes rotatePhone{0%,100%{transform:rotate(0)} 50%{transform:rotate(90deg)}}
+
+  .overlay{
+    position:absolute; inset:0; z-index:30; display:none; align-items:center; justify-content:center;
+    background:rgba(4,8,14,.72); backdrop-filter:blur(6px); padding:22px;
+  }
+  .overlay.show{display:flex;}
+  .overlay-card{
+    background:var(--night-2); border:1px solid var(--glass-brd); border-radius:20px;
+    padding:28px 24px; text-align:center; max-width:340px; width:100%;
+    box-shadow:0 20px 60px rgba(0,0,0,.5);
+  }
+
+  .countdown-num{
+    font-family:'Bebas Neue'; font-size:130px; color:var(--gold);
+    text-shadow:0 0 40px rgba(255,197,61,.6); animation:pop .5s ease;
+  }
+  @keyframes pop{0%{transform:scale(.3); opacity:0} 60%{transform:scale(1.15)} 100%{transform:scale(1); opacity:1}}
+  .countdown-label{font-size:13px; letter-spacing:.3em; text-transform:uppercase; color:#93a4b8; margin-top:-10px;}
+
+  .goal-flash{
+    position:absolute; inset:0; z-index:25; display:none; align-items:center; justify-content:center;
+    pointer-events:none;
+  }
+  .goal-flash.show{display:flex; animation:flashBg .9s ease;}
+  @keyframes flashBg{0%{background:rgba(255,197,61,0)} 15%{background:rgba(255,197,61,.25)} 100%{background:rgba(255,197,61,0)}}
+  .goal-text{
+    font-family:'Bebas Neue'; font-size:clamp(60px,18vw,110px); color:#fff;
+    text-shadow:0 0 30px rgba(255,197,61,.8), 0 6px 20px rgba(0,0,0,.5);
+    animation:goalPop .9s cubic-bezier(.2,1.4,.4,1);
+  }
+  @keyframes goalPop{0%{transform:scale(0) rotate(-8deg); opacity:0} 40%{transform:scale(1.2) rotate(3deg); opacity:1} 60%{transform:scale(.95) rotate(0)} 100%{transform:scale(1); opacity:1}}
+
+  .result-score{font-family:'Bebas Neue'; font-size:56px; margin:8px 0 2px; letter-spacing:.08em;}
+  .result-title{font-size:13px; letter-spacing:.25em; text-transform:uppercase; color:var(--gold); font-weight:800;}
+  .result-sub{font-size:14px; color:#93a4b8; margin-top:6px;}
+
+  .move-controls{
+    position:absolute; right:calc(14px + env(safe-area-inset-right));
+    bottom:calc(20px + env(safe-area-inset-bottom));
+    display:flex; flex-direction:column; gap:12px; z-index:6; pointer-events:auto;
+  }
+  .move-btn{
+    width:64px; height:64px; border-radius:50%;
+    border:1.5px solid rgba(255,197,61,.45);
+    background:rgba(6,12,20,.55); backdrop-filter:blur(8px);
+    color:var(--gold); font-size:26px; line-height:1;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 8px 22px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.06);
+    cursor:pointer; touch-action:none; user-select:none;
+    transition:background .1s ease, transform .1s ease;
+  }
+  .move-btn:active{ background:rgba(255,197,61,.28); transform:scale(.9); }
+
+  ::selection{background:rgba(255,197,61,.3);}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== MENU ===================== -->
+  <div id="screen-menu" class="screen active">
+    <div class="glow-orb"></div>
+    <div class="brand">
+      <div class="eyebrow">Duelo 1 x 1 online</div>
+      <h1>GOL A <span>GOL</span></h1>
+      <div class="sub">⚽ Sem servidor. Sem instalar. É só mandar o código.</div>
+    </div>
+    <div class="card stack">
+      <button class="btn" id="btn-go-create" disabled>🟡 Criar sala</button>
+      <button class="btn secondary" id="btn-go-join" disabled>🔵 Entrar com código</button>
+      <div class="hint-text" id="net-status">Carregando motor de conexão…</div>
+    </div>
+    <div style="position:relative; z-index:1; margin-top:16px;">
+      <button class="hud-btn" id="btn-mute-menu" title="Som">🔊</button>
+    </div>
+  </div>
+
+  <!-- ===================== CREATE ===================== -->
+  <div id="screen-create" class="screen">
+    <div class="back-link" id="back-from-create">‹ Voltar</div>
+    <div class="glow-orb"></div>
+    <div class="brand">
+      <div class="eyebrow">Criar sala</div>
+      <h1 style="font-size:34px;">Escolha o tempo</h1>
+    </div>
+    <div class="card stack">
+      <div class="field-label">Duração da partida</div>
+      <div class="duration-pick">
+        <div class="duration-opt selected" data-dur="120"><div class="num">2</div><div class="lbl">minutos</div></div>
+        <div class="duration-opt" data-dur="300"><div class="num">5</div><div class="lbl">minutos</div></div>
+      </div>
+
+      <div id="create-idle">
+        <button class="btn" id="btn-create-confirm" style="margin-top:6px;">Gerar código da sala</button>
+      </div>
+
+      <div id="create-waiting" style="display:none;">
+        <div class="field-label" style="text-align:center;">Envie este código pro seu amigo</div>
+        <div class="code-box">
+          <div class="code" id="room-code">------</div>
+          <button class="icon-btn" id="btn-copy-code" title="Copiar">📋</button>
+          <button class="icon-btn" id="btn-share-code" title="Compartilhar">📤</button>
+        </div>
+        <div class="spinner"></div>
+        <div class="hint-text">Aguardando o oponente entrar…</div>
+        <button class="btn ghost" id="btn-cancel-create" style="margin-top:14px;">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== JOIN ===================== -->
+  <div id="screen-join" class="screen">
+    <div class="back-link" id="back-from-join">‹ Voltar</div>
+    <div class="glow-orb"></div>
+    <div class="brand">
+      <div class="eyebrow">Entrar em sala</div>
+      <h1 style="font-size:34px;">Cole o código</h1>
+    </div>
+    <div class="card stack">
+      <input type="text" class="code-input" id="join-input" placeholder="XXXXX" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button class="btn" id="btn-join-confirm">Conectar</button>
+      <div id="join-status" class="hint-text"></div>
+    </div>
+  </div>
+
+  <!-- ===================== GAME ===================== -->
+  <div id="screen-game" class="screen">
+    <canvas id="canvas"></canvas>
+
+    <div id="hud">
+      <div class="hud-side">
+        <button class="hud-btn" id="btn-exit">✕</button>
+      </div>
+      <div class="scoreboard">
+        <div class="sb-team me"><div class="tag">Você</div><div class="sb-score" id="score-me">0</div></div>
+        <div class="sb-clock" id="clock">2:00</div>
+        <div class="sb-team opp"><div class="tag">Rival</div><div class="sb-score" id="score-opp">0</div></div>
+      </div>
+      <div class="hud-side">
+        <button class="hud-btn" id="btn-mute-game">🔊</button>
+      </div>
+    </div>
+
+    <div class="goal-flash" id="goal-flash"><div class="goal-text">GOOOOL!</div></div>
+
+    <div class="move-controls" id="move-controls">
+      <button class="move-btn" id="btn-move-up" aria-label="Mover para cima">▲</button>
+      <button class="move-btn" id="btn-move-down" aria-label="Mover para baixo">▼</button>
+    </div>
+
+    <div class="overlay" id="overlay-countdown">
+      <div style="text-align:center;">
+        <div class="countdown-num" id="countdown-num">3</div>
+        <div class="countdown-label" id="countdown-label">Prepare-se</div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay-connecting">
+      <div class="overlay-card">
+        <div class="spinner"></div>
+        <div class="hint-text" style="margin-top:14px;" id="connecting-text">Conectando com o oponente…</div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay-result">
+      <div class="overlay-card">
+        <div class="result-title" id="result-title">FIM DE JOGO</div>
+        <div class="result-score" id="result-score">0 — 0</div>
+        <div class="result-sub" id="result-sub"></div>
+        <div class="row" style="margin-top:20px;">
+          <button class="btn secondary" id="btn-result-menu">Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay-exitconfirm">
+      <div class="overlay-card">
+        <div class="result-title" style="color:var(--red-2);">Sair da partida?</div>
+        <div class="hint-text" style="margin-top:8px;">O placar atual será perdido e seu oponente ficará sozinho.</div>
+        <div class="row" style="margin-top:20px;">
+          <button class="btn ghost" id="btn-exit-cancel">Cancelar</button>
+          <button class="btn danger" id="btn-exit-confirm">Sair</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="rotate-hint">
+      <div class="rotate-icon">📱</div>
+      <div style="font-family:'Bebas Neue'; font-size:24px;">Gire seu celular</div>
+      <div class="hint-text">Jogue na horizontal pra melhor experiência</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+  /* Fallback: se o CDN principal falhar (bloqueio de rede, adblock, CDN fora do ar),
+     tenta outras fontes antes de desistir. Sem isso, "Peer is not defined". */
+  (function(){
+    var fallbacks = [
+      "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",
+      "https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"
+    ];
+    function tryNext(i){
+      if(typeof Peer !== 'undefined'){
+        window.dispatchEvent(new Event('peerjs-ready'));
+        return;
+      }
+      if(i >= fallbacks.length){
+        window.dispatchEvent(new Event('peerjs-failed'));
+        return;
+      }
+      var s = document.createElement('script');
+      s.src = fallbacks[i];
+      s.onload = function(){
+        if(typeof Peer !== 'undefined') window.dispatchEvent(new Event('peerjs-ready'));
+        else tryNext(i+1);
+      };
+      s.onerror = function(){ tryNext(i+1); };
+      document.head.appendChild(s);
+    }
+    window.addEventListener('load', function(){
+      setTimeout(function(){ tryNext(0); }, 50);
+    });
+  })();
+</script>
+<script>
+(function(){
+"use strict";
+
+/* ======================================================================
+   GOL A GOL — jogo 1x1 online P2P (WebRTC via PeerJS), sem servidor.
+   Um único arquivo HTML. Hospedável direto no GitHub Pages.
+====================================================================== */
+
+/* ---------------------------------------------------------------------
+   0. UTIL / DOM SHORTCUTS
+--------------------------------------------------------------------- */
+const $ = (sel) => document.querySelector(sel);
+const screens = {
+  menu: $('#screen-menu'),
+  create: $('#screen-create'),
+  join: $('#screen-join'),
+  game: $('#screen-game'),
+};
+function showScreen(name){
+  Object.values(screens).forEach(s => s.classList.remove('active'));
+  screens[name].classList.add('active');
+}
+let toastTimer=null;
+function toast(msg){
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), 2200);
+}
+
+/* ---------------------------------------------------------------------
+   1. ÁUDIO — tudo sintetizado via WebAudio, sem arquivos externos
+--------------------------------------------------------------------- */
+const Sound = (function(){
+  let ctx=null, muted=false;
+  try{ muted = localStorage.getItem('gag_muted')==='1'; }catch(e){}
+
+  function ensureCtx(){
+    if(!ctx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      ctx = new AC();
+    }
+    if(ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  function tone(freq, dur, {type='sine', vol=0.22, delay=0, slideTo=null, attack=0.005}={}){
+    if(muted) return;
+    const c = ensureCtx();
+    const t0 = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20,slideTo), t0+dur);
+    gain.gain.setValueAtTime(0.0001, t0);
+    gain.gain.exponentialRampToValueAtTime(vol, t0+attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    osc.connect(gain).connect(c.destination);
+    osc.start(t0);
+    osc.stop(t0+dur+0.02);
+  }
+
+  function noiseBurst(dur, {vol=0.18, delay=0, filterFreq=1800, type='bandpass'}={}){
+    if(muted) return;
+    const c = ensureCtx();
+    const t0 = c.currentTime + delay;
+    const bufSize = Math.floor(c.sampleRate*dur);
+    const buf = c.createBuffer(1, bufSize, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for(let i=0;i<bufSize;i++) data[i] = (Math.random()*2-1) * (1 - i/bufSize);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const filt = c.createBiquadFilter();
+    filt.type = type; filt.frequency.value = filterFreq;
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(vol, t0);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    src.connect(filt).connect(gain).connect(c.destination);
+    src.start(t0);
+  }
+
+  return {
+    unlock(){ ensureCtx(); },
+    isMuted(){ return muted; },
+    toggle(){
+      muted = !muted;
+      try{ localStorage.setItem('gag_muted', muted?'1':'0'); }catch(e){}
+      return muted;
+    },
+    click(){ tone(720,0.06,{type:'square',vol:0.12}); },
+    kick(){
+      tone(180,0.11,{type:'triangle',vol:0.28,slideTo:70});
+      tone(500,0.05,{type:'square',vol:0.08,delay:0.01});
+    },
+    wall(){ tone(950,0.05,{type:'sine',vol:0.10}); },
+    whistle(){
+      tone(2200,0.32,{type:'square',vol:0.16});
+      tone(2600,0.32,{type:'square',vol:0.10,delay:0.02});
+    },
+    countdownTick(){ tone(600,0.12,{type:'sine',vol:0.18}); },
+    countdownGo(){
+      tone(500,0.06,{type:'square',vol:0.1});
+      tone(900,0.22,{type:'sawtooth',vol:0.22,delay:0.03,slideTo:1300});
+    },
+    goal(){
+      [0,0.09,0.18,0.30].forEach((d,i)=>{
+        tone([523,659,784,1046][i], 0.28, {type:'triangle', vol:0.24, delay:d});
+      });
+      noiseBurst(1.1,{vol:0.14, filterFreq:2500, type:'bandpass'});
+      noiseBurst(1.4,{vol:0.10, delay:0.05, filterFreq:900, type:'lowpass'});
+    },
+    matchEnd(win){
+      if(win===0){
+        [660,660,880].forEach((f,i)=> tone(f,0.35,{type:'triangle',vol:0.2,delay:i*0.18}));
+      } else if(win===1){
+        [440,349,294].forEach((f,i)=> tone(f,0.4,{type:'sawtooth',vol:0.16,delay:i*0.16}));
+      } else {
+        [440,440].forEach((f,i)=> tone(f,0.3,{type:'sine',vol:0.16,delay:i*0.2}));
+      }
+    }
+  };
+})();
+
+function updateMuteIcons(){
+  const icon = Sound.isMuted() ? '🔇' : '🔊';
+  $('#btn-mute-menu').textContent = icon;
+  $('#btn-mute-game').textContent = icon;
+}
+updateMuteIcons();
+[$('#btn-mute-menu'), $('#btn-mute-game')].forEach(b=>{
+  b.addEventListener('click', ()=>{ Sound.unlock(); Sound.toggle(); updateMuteIcons(); });
+});
+
+/* first user gesture anywhere unlocks audio (mobile autoplay policies) */
+document.addEventListener('pointerdown', ()=> Sound.unlock(), {once:true});
+
+/* ---------------------------------------------------------------------
+   1b. AGUARDA O MOTOR DE REDE (PeerJS) FICAR PRONTO
+--------------------------------------------------------------------- */
+function setNetReady(){
+  $('#net-status').textContent = 'Um jogador cria a sala e envia o código pro amigo. O outro entra com esse código e a partida começa pros dois ao mesmo tempo.';
+  $('#btn-go-create').disabled = false;
+  $('#btn-go-join').disabled = false;
+}
+function setNetFailed(){
+  $('#net-status').innerHTML = '⚠️ Não foi possível carregar o motor de conexão. Verifique sua internet e recarregue a página.';
+  $('#net-status').style.color = 'var(--red-2)';
+}
+if(typeof Peer !== 'undefined'){
+  setNetReady();
+} else {
+  window.addEventListener('peerjs-ready', setNetReady);
+  window.addEventListener('peerjs-failed', setNetFailed);
+  // segurança extra: se depois de 6s nada disparou e Peer já existe, libera mesmo assim
+  setTimeout(()=>{ if(typeof Peer !== 'undefined' && $('#btn-go-create').disabled) setNetReady(); }, 6000);
+}
+
+/* ---------------------------------------------------------------------
+   2. NETWORKING — PeerJS (WebRTC data channel), sem backend próprio
+--------------------------------------------------------------------- */
+const ROOM_PREFIX = 'golagol-';
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem 0/O/1/I para evitar confusão
+
+function randomCode(len){
+  let s='';
+  for(let i=0;i<len;i++) s += CODE_CHARS[Math.floor(Math.random()*CODE_CHARS.length)];
+  return s;
+}
+
+const Net = {
+  peer: null,
+  conn: null,
+  role: null,       // 'host' | 'guest'
+  roomCode: null,
+  onData: null,
+  onPeerOpen: null,   // (code) -> called when host's room code is ready
+  onConnOpen: null,   // () -> called when the data channel between both players is open
+  onClose: null,
+  onFail: null,
+
+  destroy(){
+    try{ if(this.conn) this.conn.close(); }catch(e){}
+    try{ if(this.peer) this.peer.destroy(); }catch(e){}
+    this.peer=null; this.conn=null; this.role=null; this.roomCode=null;
+  },
+
+  createRoom(){
+    this.destroy();
+    this.role = 'host';
+    let attempts = 0;
+    const tryCreate = ()=>{
+      attempts++;
+      const code = randomCode(5);
+      const peer = new Peer(ROOM_PREFIX+code, {debug:0});
+      this.peer = peer;
+      peer.on('open', ()=>{
+        this.roomCode = code;
+        if(this.onPeerOpen) this.onPeerOpen(code);
+      });
+      peer.on('error', (err)=>{
+        if(err && err.type === 'unavailable-id' && attempts < 5){
+          try{ peer.destroy(); }catch(e){}
+          setTimeout(tryCreate, 200);
+        } else if(this.onFail){
+          this.onFail(err);
+        }
+      });
+      peer.on('connection', (conn)=>{
+        if(this.conn){ try{ conn.close(); }catch(e){} return; } // já tem alguém na sala
+        this.conn = conn;
+        this._wireConn(conn);
+      });
+    };
+    tryCreate();
+  },
+
+  joinRoom(code){
+    this.destroy();
+    this.role = 'guest';
+    const peer = new Peer({debug:0});
+    this.peer = peer;
+    peer.on('open', ()=>{
+      const conn = peer.connect(ROOM_PREFIX+code, {reliable:true});
+      this.conn = conn;
+      this._wireConn(conn);
+    });
+    peer.on('error', (err)=>{
+      if(this.onFail) this.onFail(err);
+    });
+  },
+
+  _wireConn(conn){
+    conn.on('open', ()=>{ if(this.onConnOpen) this.onConnOpen(); });
+    conn.on('data', (d)=>{ if(this.onData) this.onData(d); });
+    conn.on('close', ()=>{ if(this.onClose) this.onClose(); });
+    conn.on('error', ()=>{ if(this.onClose) this.onClose(); });
+  },
+
+  send(obj){
+    if(this.conn && this.conn.open){
+      try{ this.conn.send(obj); }catch(e){}
+    }
+  }
+};
+
+/* ---------------------------------------------------------------------
+   3. TELA: MENU / CRIAR / ENTRAR
+--------------------------------------------------------------------- */
+let selectedDuration = 120;
+
+$('#btn-go-create').addEventListener('click', ()=>{
+  Sound.click(); Sound.unlock();
+  $('#create-idle').style.display='';
+  $('#create-waiting').style.display='none';
+  showScreen('create');
+});
+$('#btn-go-join').addEventListener('click', ()=>{
+  Sound.click(); Sound.unlock();
+  $('#join-input').value='';
+  $('#join-status').textContent='';
+  showScreen('join');
+  setTimeout(()=> $('#join-input').focus(), 200);
+});
+$('#back-from-create').addEventListener('click', ()=>{
+  Sound.click(); Net.destroy(); showScreen('menu');
+});
+$('#back-from-join').addEventListener('click', ()=>{
+  Sound.click(); Net.destroy(); showScreen('menu');
+});
+
+document.querySelectorAll('.duration-opt').forEach(opt=>{
+  opt.addEventListener('click', ()=>{
+    Sound.click();
+    document.querySelectorAll('.duration-opt').forEach(o=>o.classList.remove('selected'));
+    opt.classList.add('selected');
+    selectedDuration = parseInt(opt.dataset.dur,10);
+  });
+});
+
+$('#btn-create-confirm').addEventListener('click', ()=>{
+  Sound.click();
+  $('#create-idle').style.display='none';
+  $('#create-waiting').style.display='';
+  $('#room-code').textContent = '.....';
+
+  Net.onPeerOpen = (code)=>{
+    $('#room-code').textContent = code;
+  };
+  Net.onConnOpen = ()=>{
+    beginMatchSetup('host', selectedDuration);
+  };
+  Net.onFail = (err)=>{
+    toast('Erro ao criar sala. Tente novamente.');
+    $('#create-idle').style.display='';
+    $('#create-waiting').style.display='none';
+  };
+  Net.onClose = ()=>{};
+  Net.onData = null; // set later, right before match start
+  Net.createRoom();
+});
+
+$('#btn-cancel-create').addEventListener('click', ()=>{
+  Sound.click(); Net.destroy(); showScreen('menu');
+});
+$('#btn-copy-code').addEventListener('click', ()=>{
+  const code = $('#room-code').textContent;
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(code).then(()=> toast('Código copiado!'));
+  } else {
+    toast(code);
+  }
+  Sound.click();
+});
+$('#btn-share-code').addEventListener('click', ()=>{
+  const code = $('#room-code').textContent;
+  const text = `Bora jogar Gol a Gol! Entra com esse código: ${code}`;
+  if(navigator.share){
+    navigator.share({title:'Gol a Gol', text}).catch(()=>{});
+  } else if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(()=> toast('Convite copiado!'));
+  }
+  Sound.click();
+});
+
+$('#join-input').addEventListener('input', (e)=>{
+  e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+});
+$('#btn-join-confirm').addEventListener('click', ()=>{
+  const code = $('#join-input').value.trim();
+  if(code.length < 4){ toast('Digite um código válido'); return; }
+  Sound.click();
+  $('#join-status').textContent = 'Conectando…';
+  Net.onConnOpen = ()=>{
+    $('#join-status').textContent = 'Conectado! Iniciando partida…';
+    beginMatchSetup('guest', null); // duration comes from host
+  };
+  Net.onFail = ()=>{
+    $('#join-status').textContent = '';
+    toast('Não foi possível conectar. Confira o código.');
+  };
+  Net.onClose = ()=>{
+    if(screens.join.classList.contains('active')){
+      $('#join-status').textContent = '';
+      toast('Sala não encontrada ou encerrada.');
+    }
+  };
+  Net.joinRoom(code);
+});
+
+/* ---------------------------------------------------------------------
+   4. CONFIGURAÇÃO DE PARTIDA (handshake pós-conexão)
+--------------------------------------------------------------------- */
+function beginMatchSetup(role, duration){
+  showScreen('game');
+  $('#overlay-connecting').classList.add('show');
+  $('#connecting-text').textContent = role==='host'
+    ? 'Oponente conectado! Sincronizando…'
+    : 'Conectado! Sincronizando…';
+
+  Game.reset();
+  Game.role = role;
+
+  Net.onClose = handleOpponentLeft;
+  Net.onData = handleNetData;
+
+  if(role === 'host'){
+    Game.duration = duration;
+    Net.send({t:'init', duration});
+    startCountdownSync();
+  }
+  // guest waits for 'init' message (see handleNetData)
+}
+
+function handleNetData(msg){
+  if(!msg || !msg.t) return;
+  switch(msg.t){
+    case 'init':
+      Game.duration = msg.duration;
+      startCountdownSync();
+      break;
+    case 'countdown':
+      renderCountdown(msg.n);
+      break;
+    case 'input':
+      // host receives guest paddle position (normalized 0..1)
+      if(Game.role==='host') Game.oppInputY = msg.y;
+      break;
+    case 'state':
+      // guest receives authoritative state from host
+      if(Game.role==='guest') applyRemoteState(msg);
+      break;
+    case 'leave':
+      handleOpponentLeft();
+      break;
+  }
+}
+
+function handleOpponentLeft(){
+  if(Game.finished) return;
+  Game.running = false;
+  clearInterval(Game.loopId);
+  $('#overlay-connecting').classList.remove('show');
+  $('#overlay-countdown').classList.remove('show');
+  showResult(true);
+}
+
+/* countdown 3-2-1-GO, driven by host, mirrored to guest via messages */
+function startCountdownSync(){
+  $('#overlay-connecting').classList.remove('show');
+  if(Game.role === 'host'){
+    let n = 3;
+    renderCountdown(n);
+    Net.send({t:'countdown', n});
+    const iv = setInterval(()=>{
+      n--;
+      if(n>0){
+        renderCountdown(n);
+        Net.send({t:'countdown', n});
+      } else {
+        renderCountdown(0);
+        Net.send({t:'countdown', n:0});
+        clearInterval(iv);
+        setTimeout(()=>{
+          $('#overlay-countdown').classList.remove('show');
+          Game.start();
+        }, 550);
+      }
+    }, 800);
+  }
+}
+
+function renderCountdown(n){
+  Sound.unlock();
+  const ov = $('#overlay-countdown');
+  ov.classList.add('show');
+  const numEl = $('#countdown-num');
+  const lbl = $('#countdown-label');
+  if(n>0){
+    numEl.textContent = n;
+    lbl.textContent = 'Prepare-se';
+    Sound.countdownTick();
+  } else {
+    numEl.textContent = 'VAI!';
+    numEl.style.fontSize = 'clamp(50px,16vw,90px)';
+    lbl.textContent = '';
+    Sound.countdownGo();
+    // esconde a tela de contagem para os DOIS jogadores (host já remove de novo em
+    // startCountdownSync, o que é inofensivo — mas o convidado dependia só disto)
+    setTimeout(()=>{
+      ov.classList.remove('show');
+      if(Game.role === 'guest') Game.start();
+    }, 550);
+  }
+  numEl.style.animation='none'; void numEl.offsetWidth; numEl.style.animation='pop .5s ease';
+}
+
+/* ---------------------------------------------------------------------
+   5. JOGO — campo lógico independente da resolução da tela
+--------------------------------------------------------------------- */
+const FIELD_W = 100, FIELD_H = 60;
+const PADDLE_H = 13, PADDLE_W = 2.2, PADDLE_OFFSET = 4;
+const BALL_R = 1.7;
+const MAX_SPEED = 95;
+const BASE_SPEED = 46;
+
+const canvas = $('#canvas');
+const ctx = canvas.getContext('2d');
+let DPR = Math.min(window.devicePixelRatio||1, 2);
+
+function resizeCanvas(){
+  const w = window.innerWidth, h = window.innerHeight;
+  canvas.width = w*DPR; canvas.height = h*DPR;
+  canvas.style.width = w+'px'; canvas.style.height = h+'px';
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  checkOrientation();
+}
+window.addEventListener('resize', resizeCanvas);
+window.addEventListener('orientationchange', ()=> setTimeout(resizeCanvas,200));
+
+function checkOrientation(){
+  const el = $('#rotate-hint');
+  const isPortraitNarrow = window.innerHeight > window.innerWidth && window.innerWidth < 620;
+  if(screens.game.classList.contains('active') && isPortraitNarrow){
+    el.classList.add('show');
+  } else {
+    el.classList.remove('show');
+  }
+}
+
+const Game = {
+  role:null, duration:120, timeLeft:120,
+  running:false, finished:false, loopId:null,
+  lastTs:0,
+  scoreMe:0, scoreOpp:0,
+  // logical positions (field units) — "self" is always rendered on the LEFT for both players
+  selfY: FIELD_H/2,     // my paddle, y only (x fixed per side depending on host/guest)
+  oppY: FIELD_H/2,      // opponent paddle
+  oppInputY: FIELD_H/2, // (host only) latest raw input received from guest
+  ball: {x:FIELD_W/2, y:FIELD_H/2, vx:0, vy:0},
+  goalPauseUntil:0,
+  particles:[],
+  touchActive:false,
+  moveDir:0, // -1 = botão de cima segurado, 1 = botão de baixo segurado, 0 = nenhum
+
+  reset(){
+    this.scoreMe=0; this.scoreOpp=0;
+    this.timeLeft=this.duration;
+    this.selfY=FIELD_H/2; this.oppY=FIELD_H/2; this.oppInputY=FIELD_H/2;
+    this.ball={x:FIELD_W/2,y:FIELD_H/2,vx:0,vy:0};
+    this.finished=false; this.running=false;
+    this.particles=[];
+    this.moveDir=0;
+    $('#score-me').textContent='0';
+    $('#score-opp').textContent='0';
+    updateClock(this.duration);
+    $('#overlay-result').classList.remove('show');
+    resizeCanvas();
+  },
+
+  serve(dir){
+    const angle = (Math.random()*0.7-0.35);
+    this.ball.x = FIELD_W/2; this.ball.y = FIELD_H/2;
+    this.ball.vx = dir * BASE_SPEED * Math.cos(angle);
+    this.ball.vy = BASE_SPEED * Math.sin(angle);
+  },
+
+  start(){
+    this.running = true; this.finished = false;
+    this.timeLeft = this.duration;
+    Sound.whistle();
+    this.serve(Math.random()<0.5?1:-1);
+    this.lastTs = performance.now();
+    cancelAnimationFrame(this._raf);
+    const loop = (ts)=>{
+      if(!this.running) return;
+      const dt = Math.min(0.033, (ts-this.lastTs)/1000);
+      this.lastTs = ts;
+      applyHeldMovement(dt);
+      if(this.role === 'host') this.tickHost(dt);
+      this.render();
+      this._raf = requestAnimationFrame(loop);
+    };
+    this._raf = requestAnimationFrame(loop);
+  },
+
+  tickHost(dt){
+    // countdown timer
+    this.timeLeft -= dt;
+    if(this.timeLeft <= 0){
+      this.timeLeft = 0;
+      this.endMatch();
+      this.broadcastState(null);
+      return;
+    }
+    updateClock(this.timeLeft);
+
+    // paddles: host = self (left, x offset), guest = opp (right)
+    const half = PADDLE_H/2;
+    this.selfY = clamp(this.selfY, half, FIELD_H-half); // set via input handler already
+    this.oppY = clamp(this.oppInputY, half, FIELD_H-half);
+
+    let event = null;
+
+    if(performance.now() < this.goalPauseUntil){
+      // ball frozen briefly after a goal
+    } else {
+      const b = this.ball;
+      b.x += b.vx*dt; b.y += b.vy*dt;
+
+      // top/bottom walls
+      if(b.y - BALL_R < 0){ b.y = BALL_R; b.vy = Math.abs(b.vy); event='wall'; }
+      if(b.y + BALL_R > FIELD_H){ b.y = FIELD_H-BALL_R; b.vy = -Math.abs(b.vy); event='wall'; }
+
+      // left paddle (self/host) collision
+      const leftX = PADDLE_OFFSET;
+      if(b.vx < 0 && b.x - BALL_R <= leftX + PADDLE_W/2 && b.x - BALL_R >= leftX - PADDLE_W/2 - 2){
+        if(Math.abs(b.y - this.selfY) <= half + BALL_R){
+          b.x = leftX + PADDLE_W/2 + BALL_R;
+          const offset = (b.y - this.selfY)/half;
+          const speed = clamp(Math.hypot(b.vx,b.vy)*1.06, BASE_SPEED, MAX_SPEED);
+          const angle = offset*0.9;
+          b.vx = Math.abs(speed*Math.cos(angle));
+          b.vy = speed*Math.sin(angle) + b.vy*0.08;
+          event='kick';
+        }
+      }
+      // right paddle (opp/guest) collision
+      const rightX = FIELD_W - PADDLE_OFFSET;
+      if(b.vx > 0 && b.x + BALL_R >= rightX - PADDLE_W/2 && b.x + BALL_R <= rightX + PADDLE_W/2 + 2){
+        if(Math.abs(b.y - this.oppY) <= half + BALL_R){
+          b.x = rightX - PADDLE_W/2 - BALL_R;
+          const offset = (b.y - this.oppY)/half;
+          const speed = clamp(Math.hypot(b.vx,b.vy)*1.06, BASE_SPEED, MAX_SPEED);
+          const angle = offset*0.9;
+          b.vx = -Math.abs(speed*Math.cos(angle));
+          b.vy = speed*Math.sin(angle) + b.vy*0.08;
+          event='kick';
+        }
+      }
+
+      // goals
+      if(b.x < -BALL_R*2){
+        this.scoreOpp++;
+        event='goal_opp';
+        this.spawnGoalPause();
+      } else if(b.x > FIELD_W + BALL_R*2){
+        this.scoreMe++;
+        event='goal_me';
+        this.spawnGoalPause();
+      }
+    }
+
+    this.broadcastState(event);
+    if(event==='goal_me' || event==='goal_opp') this.handleGoalLocal(event==='goal_me');
+    else if(event==='kick') Sound.kick();
+    else if(event==='wall') Sound.wall();
+  },
+
+  spawnGoalPause(){
+    this.goalPauseUntil = performance.now()+1000;
+    setTimeout(()=>{
+      if(this.running) this.serve(Math.random()<0.5?1:-1);
+    }, 1000);
+  },
+
+  handleGoalLocal(iScored){
+    $('#score-me').textContent = this.scoreMe;
+    $('#score-opp').textContent = this.scoreOpp;
+    flashGoal();
+    Sound.goal();
+    burstParticles();
+  },
+
+  broadcastState(event){
+    Net.send({
+      t:'state',
+      bx:round2(this.ball.x), by:round2(this.ball.y),
+      bvx:round2(this.ball.vx), bvy:round2(this.ball.vy),
+      sy:round2(this.selfY), oy:round2(this.oppY),
+      sm:this.scoreMe, so:this.scoreOpp,
+      tl:round2(this.timeLeft),
+      ev:event
+    });
+  },
+
+  endMatch(){
+    this.running = false;
+    this.finished = true;
+    cancelAnimationFrame(this._raf);
+    Net.send({t:'state', bx:this.ball.x, by:this.ball.y, bvx:0, bvy:0,
+      sy:this.selfY, oy:this.oppY, sm:this.scoreMe, so:this.scoreOpp, tl:0, ev:'end'});
+    setTimeout(()=> showResult(false), 500);
+  },
+
+  render(){
+    drawField();
+    drawParticles();
+    // self is drawn on the LEFT, opp on the RIGHT — for BOTH host and guest (mirrored view for guest handled in applyRemoteState)
+    drawPaddle(PADDLE_OFFSET, this.selfY, TEAM_BLUE);
+    drawPaddle(FIELD_W-PADDLE_OFFSET, this.oppY, TEAM_RED);
+    drawBall(this.ball.x, this.ball.y);
+  }
+};
+
+function round2(n){ return Math.round(n*100)/100; }
+function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+
+/* guest: apply state received from host (host's frame: self=host(left), opp=guest(right))
+   guest must MIRROR so guest always sees itself on the left too. */
+function applyRemoteState(msg){
+  if(msg.ev === 'end'){
+    Game.scoreMe = msg.so; Game.scoreOpp = msg.sm; // mirrored roles
+    $('#score-me').textContent = Game.scoreMe;
+    $('#score-opp').textContent = Game.scoreOpp;
+    Game.running=false; Game.finished=true;
+    cancelAnimationFrame(Game._raf);
+    setTimeout(()=> showResult(false), 500);
+    return;
+  }
+  // mirror x: guestSelf corresponds to host's "opp" (right side), guestOpp corresponds to host's "self" (left)
+  Game.ball.x = FIELD_W - msg.bx;
+  Game.ball.y = msg.by;
+  Game.ball.vx = -msg.bvx;
+  Game.ball.vy = msg.bvy;
+  Game.oppY = msg.sy;      // host's paddle becomes guest's opponent
+  // guest's own paddle (Game.selfY) is driven locally by touch input for zero-latency feel,
+  // but we still clamp/sync loosely to avoid huge drift:
+  Game.scoreMe = msg.so;
+  Game.scoreOpp = msg.sm;
+  Game.timeLeft = msg.tl;
+  $('#score-me').textContent = Game.scoreMe;
+  $('#score-opp').textContent = Game.scoreOpp;
+  updateClock(Game.timeLeft);
+
+  if(msg.ev === 'kick') Sound.kick();
+  else if(msg.ev === 'wall') Sound.wall();
+  else if(msg.ev === 'goal_me' || msg.ev === 'goal_opp'){
+    flashGoal(); Sound.goal(); burstParticles();
+  }
+}
+
+/* guest render loop (since guest doesn't run tickHost, still needs its own rAF to draw + move own paddle) */
+function guestRenderLoop(ts){
+  if(!Game.running) return;
+  const dt = Math.min(0.033, (ts-(Game._guestLastTs||ts))/1000);
+  Game._guestLastTs = ts;
+  applyHeldMovement(dt);
+  Game.render();
+  Game._raf = requestAnimationFrame(guestRenderLoop);
+}
+// hook into Game.start for guest role
+const _origStart = Game.start.bind(Game);
+Game.start = function(){
+  this.running = true; this.finished = false;
+  $('#overlay-countdown').classList.remove('show'); // trava de segurança: nunca deixa essa tela bloquear o jogo
+  if(this.role === 'host'){
+    _origStart();
+  } else {
+    Sound.whistle();
+    cancelAnimationFrame(this._raf);
+    this._raf = requestAnimationFrame(guestRenderLoop);
+  }
+};
+
+function updateClock(t){
+  t = Math.max(0,t);
+  const m = Math.floor(t/60), s = Math.floor(t%60);
+  const el = $('#clock');
+  el.textContent = m+':'+String(s).padStart(2,'0');
+  el.classList.toggle('warn', t<=10 && t>0);
+}
+
+/* ---------------------------------------------------------------------
+   6. RENDER — visual de estádio, gramado, luzes
+--------------------------------------------------------------------- */
+const TEAM_BLUE = {a:'#5b9bff', b:'#2f6fed', glow:'rgba(47,111,237,.55)'};
+const TEAM_RED  = {a:'#ff7a7f', b:'#e5484d', glow:'rgba(229,72,77,.55)'};
+
+function fx(x){ return (canvas.width/DPR) / FIELD_W * x; }
+function fy(y){ return (canvas.height/DPR) / FIELD_H * y; }
+
+function drawField(){
+  const W = canvas.width/DPR, H = canvas.height/DPR;
+  ctx.clearRect(0,0,W,H);
+
+  // pitch gradient
+  const g = ctx.createLinearGradient(0,0,0,H);
+  g.addColorStop(0, '#0f4a2a');
+  g.addColorStop(0.5, '#0e3d24');
+  g.addColorStop(1, '#0a2e1b');
+  ctx.fillStyle = g;
+  ctx.fillRect(0,0,W,H);
+
+  // mowed stripes
+  ctx.save();
+  const stripes = 10;
+  for(let i=0;i<stripes;i++){
+    if(i%2===0){
+      ctx.fillStyle = 'rgba(255,255,255,0.025)';
+      ctx.fillRect(i*W/stripes,0,W/stripes,H);
+    }
+  }
+  ctx.restore();
+
+  // vignette
+  const vg = ctx.createRadialGradient(W/2,H/2,H*0.2,W/2,H/2,W*0.75);
+  vg.addColorStop(0,'rgba(0,0,0,0)');
+  vg.addColorStop(1,'rgba(0,0,0,0.45)');
+  ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
+
+  // field lines
+  ctx.strokeStyle = 'rgba(244,247,250,.5)';
+  ctx.lineWidth = Math.max(1.5, fx(0.35));
+  ctx.strokeRect(fx(2), fy(2), fx(FIELD_W-4), fy(FIELD_H-4));
+  ctx.beginPath();
+  ctx.moveTo(W/2, fy(2)); ctx.lineTo(W/2, fy(FIELD_H-2)); ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(W/2, H/2, fy(9), 0, Math.PI*2); ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(W/2, H/2, fx(0.6), 0, Math.PI*2); ctx.fillStyle='rgba(244,247,250,.5)'; ctx.fill();
+
+  // goal areas (small boxes)
+  ctx.strokeRect(fx(2), fy(FIELD_H/2-11), fx(9), fy(22));
+  ctx.strokeRect(fx(FIELD_W-11), fy(FIELD_H/2-11), fx(9), fy(22));
+
+  // goals glow (edges = scoring zones)
+  drawGoalGlow(true);
+  drawGoalGlow(false);
+}
+
+function drawGoalGlow(left){
+  const W = canvas.width/DPR, H = canvas.height/DPR;
+  const x = left ? 0 : W;
+  const grd = ctx.createLinearGradient(left?0:W, 0, left? fx(6): W-fx(6), 0);
+  const c = left ? TEAM_BLUE.glow : TEAM_RED.glow;
+  grd.addColorStop(0, c);
+  grd.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grd;
+  if(left) ctx.fillRect(0, fy(FIELD_H/2-11), fx(6), fy(22));
+  else ctx.fillRect(W-fx(6), fy(FIELD_H/2-11), fx(6), fy(22));
+}
+
+function drawPaddle(fieldX, fieldY, team){
+  const x = fx(fieldX), y = fy(fieldY);
+  const w = fx(PADDLE_W), h = fy(PADDLE_H);
+  ctx.save();
+  ctx.shadowColor = team.glow;
+  ctx.shadowBlur = 18;
+  const grd = ctx.createLinearGradient(x-w/2,y-h/2,x+w/2,y+h/2);
+  grd.addColorStop(0, team.a);
+  grd.addColorStop(1, team.b);
+  ctx.fillStyle = grd;
+  roundRect(x-w/2, y-h/2, w, h, w/2);
+  ctx.fill();
+  ctx.restore();
+  // inner highlight
+  ctx.fillStyle = 'rgba(255,255,255,.25)';
+  roundRect(x-w/2+2, y-h/2+3, w-4, h*0.18, 3);
+  ctx.fill();
+}
+
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+let ballSpin = 0;
+function drawBall(fieldX, fieldY){
+  const x = fx(fieldX), y = fy(fieldY);
+  const r = fx(BALL_R);
+  ballSpin += 0.25;
+  ctx.save();
+  ctx.shadowColor = 'rgba(255,255,255,.6)';
+  ctx.shadowBlur = 14;
+  const grd = ctx.createRadialGradient(x-r*0.3,y-r*0.3,r*0.1,x,y,r);
+  grd.addColorStop(0,'#ffffff');
+  grd.addColorStop(1,'#c7d3de');
+  ctx.fillStyle = grd;
+  ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fill();
+  ctx.restore();
+  // pentagon pattern hint
+  ctx.save();
+  ctx.translate(x,y); ctx.rotate(ballSpin);
+  ctx.fillStyle = 'rgba(20,30,40,.55)';
+  for(let i=0;i<5;i++){
+    const a = i*(Math.PI*2/5);
+    ctx.beginPath();
+    ctx.arc(Math.cos(a)*r*0.5, Math.sin(a)*r*0.5, r*0.16, 0, Math.PI*2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/* particles for goal celebration */
+function burstParticles(){
+  const W = canvas.width/DPR, H = canvas.height/DPR;
+  for(let i=0;i<36;i++){
+    Game.particles.push({
+      x: W/2, y: H/2,
+      vx: (Math.random()-0.5)*420,
+      vy: (Math.random()-0.9)*420,
+      life: 1,
+      color: Math.random()<0.5 ? '#ffc53d' : (Math.random()<0.5?'#2f6fed':'#e5484d'),
+      size: 3+Math.random()*4
+    });
+  }
+}
+let lastParticleTs = performance.now();
+function drawParticles(){
+  const now = performance.now();
+  const dt = Math.min(0.05,(now-lastParticleTs)/1000);
+  lastParticleTs = now;
+  Game.particles.forEach(p=>{
+    p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 640*dt; p.life -= dt*0.9;
+  });
+  Game.particles = Game.particles.filter(p=>p.life>0);
+  Game.particles.forEach(p=>{
+    ctx.globalAlpha = Math.max(0,p.life);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(p.x-p.size/2, p.y-p.size/2, p.size, p.size);
+  });
+  ctx.globalAlpha = 1;
+}
+
+function flashGoal(){
+  const el = $('#goal-flash');
+  el.classList.remove('show'); void el.offsetWidth;
+  el.classList.add('show');
+  setTimeout(()=> el.classList.remove('show'), 900);
+}
+
+/* ---------------------------------------------------------------------
+   7. CONTROLES — arrastar verticalmente move o próprio paddle
+--------------------------------------------------------------------- */
+const BUTTON_SPEED = 78; // unidades de campo por segundo enquanto o botão fica pressionado
+
+let lastSentInput = 0;
+function setSelfY(fieldY){
+  Game.selfY = clamp(fieldY, PADDLE_H/2, FIELD_H-PADDLE_H/2);
+  if(Game.role === 'guest'){
+    const now = performance.now();
+    if(now - lastSentInput > 16){
+      lastSentInput = now;
+      Net.send({t:'input', y: round2(Game.selfY)});
+    }
+  }
+}
+function handlePointer(clientY){
+  const rect = canvas.getBoundingClientRect();
+  const norm = clamp((clientY-rect.top)/rect.height, 0, 1);
+  setSelfY(norm*FIELD_H);
+}
+function applyHeldMovement(dt){
+  if(Game.moveDir !== 0){
+    setSelfY(Game.selfY + Game.moveDir*BUTTON_SPEED*dt);
+  }
+}
+
+canvas.addEventListener('touchstart', (e)=>{
+  Game.touchActive = true;
+  handlePointer(e.touches[0].clientY);
+  e.preventDefault();
+}, {passive:false});
+canvas.addEventListener('touchmove', (e)=>{
+  handlePointer(e.touches[0].clientY);
+  e.preventDefault();
+}, {passive:false});
+canvas.addEventListener('touchend', (e)=>{ Game.touchActive=false; }, {passive:false});
+
+let mouseDown=false;
+canvas.addEventListener('mousedown', (e)=>{ mouseDown=true; handlePointer(e.clientY); });
+window.addEventListener('mousemove', (e)=>{ if(mouseDown) handlePointer(e.clientY); });
+window.addEventListener('mouseup', ()=> mouseDown=false);
+
+/* botões de mover (cima/baixo) — mantêm o movimento enquanto pressionados,
+   usam Pointer Events para funcionar igual com toque e mouse */
+function bindHoldButton(el, dir){
+  const start = (e)=>{
+    e.preventDefault();
+    Sound.unlock();
+    Game.moveDir = dir;
+  };
+  const stop = (e)=>{ if(Game.moveDir === dir) Game.moveDir = 0; };
+  el.addEventListener('pointerdown', start);
+  el.addEventListener('pointerup', stop);
+  el.addEventListener('pointercancel', stop);
+  el.addEventListener('pointerleave', stop);
+  el.addEventListener('contextmenu', (e)=> e.preventDefault());
+}
+bindHoldButton($('#btn-move-up'), -1);
+bindHoldButton($('#btn-move-down'), 1);
+// trava de segurança: se o dedo sair da tela em qualquer lugar, para o movimento
+window.addEventListener('pointerup', ()=>{ Game.moveDir = 0; });
+window.addEventListener('pointercancel', ()=>{ Game.moveDir = 0; });
+window.addEventListener('blur', ()=>{ Game.moveDir = 0; });
+
+/* ---------------------------------------------------------------------
+   8. EXIT / RESULT FLOW
+--------------------------------------------------------------------- */
+$('#btn-exit').addEventListener('click', ()=>{
+  Sound.click();
+  $('#overlay-exitconfirm').classList.add('show');
+});
+$('#btn-exit-cancel').addEventListener('click', ()=>{
+  Sound.click();
+  $('#overlay-exitconfirm').classList.remove('show');
+});
+$('#btn-exit-confirm').addEventListener('click', ()=>{
+  Sound.click();
+  Net.send({t:'leave'});
+  Game.running = false;
+  cancelAnimationFrame(Game._raf);
+  clearInterval(Game.loopId);
+  Net.destroy();
+  $('#overlay-exitconfirm').classList.remove('show');
+  showScreen('menu');
+});
+
+function showResult(opponentLeft){
+  const meWon = Game.scoreMe > Game.scoreOpp;
+  const oppWon = Game.scoreOpp > Game.scoreMe;
+  let title, sub;
+  if(opponentLeft){
+    title = 'OPONENTE SAIU';
+    sub = 'Seu adversário desconectou da partida.';
+    Sound.matchEnd(0);
+  } else if(meWon){
+    title = 'VOCÊ VENCEU! 🏆';
+    sub = 'Golaço! Manda o código pra revanche.';
+    Sound.matchEnd(0);
+  } else if(oppWon){
+    title = 'VOCÊ PERDEU';
+    sub = 'Quase! Bora de revanche.';
+    Sound.matchEnd(1);
+  } else {
+    title = 'EMPATE';
+    sub = 'Partida equilibrada!';
+    Sound.matchEnd(2);
+  }
+  $('#result-title').textContent = title;
+  $('#result-score').textContent = `${Game.scoreMe} — ${Game.scoreOpp}`;
+  $('#result-sub').textContent = sub;
+  $('#overlay-result').classList.add('show');
+}
+
+$('#btn-result-menu').addEventListener('click', ()=>{
+  Sound.click();
+  Net.destroy();
+  $('#overlay-result').classList.remove('show');
+  showScreen('menu');
+});
+
+/* prevent accidental page scroll / pinch-zoom while playing */
+document.addEventListener('touchmove', (e)=>{
+  if(screens.game.classList.contains('active')) e.preventDefault();
+}, {passive:false});
+document.addEventListener('gesturestart', (e)=> e.preventDefault());
+
+/* initial sizing */
+resizeCanvas();
+window.addEventListener('load', resizeCanvas);
+
+})();
+</script>
+</body>
+</html>
